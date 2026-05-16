@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Terrain PC">
+<title>Saisie Terrain – Plaine Commune</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root {
+    --green: #2E7D32;
+    --green-light: #E8F5E9;
+    --green-text: #1B5E20;
+    --amber: #F59E0B;
+    --amber-light: #FFFBEB;
+    --amber-text: #92400E;
+    --red: #DC2626;
+    --red-light: #FEF2F2;
+    --red-text: #991B1B;
+    --blue-light: #EFF6FF;
+    --blue-text: #1E40AF;
+    --gray-bg: #F9FAFB;
+    --gray-border: #E5E7EB;
+    --gray-text: #6B7280;
+    --text: #111827;
+    --white: #FFFFFF;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F3F4F6; color: var(--text); min-height: 100vh; }
+
+  .topbar { background: var(--green); padding: 14px 16px 12px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 100; }
+  .topbar-icon { width: 32px; height: 32px; background: rgba(255,255,255,0.2); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; color: white; }
+  .topbar h1 { font-size: 16px; font-weight: 600; color: white; line-height: 1.2; }
+  .topbar p { font-size: 11px; color: rgba(255,255,255,0.75); }
+
+  .progress-bar { height: 3px; background: rgba(255,255,255,0.3); }
+  .progress-fill { height: 100%; background: white; transition: width .3s ease; }
+
+  .screen { display: none; padding: 16px; }
+  .screen.active { display: block; }
+
+  .step-indicator { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 18px; padding-top: 4px; }
+  .step-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gray-border); transition: all .2s; }
+  .step-dot.active { background: var(--green); width: 20px; border-radius: 4px; }
+
+  .card { background: var(--white); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; border: 0.5px solid var(--gray-border); }
+  .card-title { font-size: 11px; font-weight: 600; color: var(--gray-text); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .card-title i { font-size: 14px; }
+
+  .field { width: 100%; padding: 11px 12px; border: 0.5px solid var(--gray-border); border-radius: var(--radius-sm); background: var(--white); color: var(--text); font-size: 15px; font-family: inherit; appearance: none; -webkit-appearance: none; }
+  .field:focus { outline: none; border-color: var(--green); }
+  select.field { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  textarea.field { resize: none; line-height: 1.55; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .gps-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .gps-badge { flex: 1; padding: 8px 10px; border: 0.5px solid var(--gray-border); border-radius: var(--radius-sm); font-size: 12px; color: var(--gray-text); display: flex; align-items: center; gap: 5px; overflow: hidden; }
+  .gps-badge.ok { background: var(--green-light); border-color: var(--green); color: var(--green-text); }
+  .gps-badge i { flex-shrink: 0; font-size: 14px; }
+  .gps-badge span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gps-btn { padding: 8px 12px; border: 0.5px solid var(--gray-border); border-radius: var(--radius-sm); background: var(--white); color: var(--gray-text); font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; white-space: nowrap; font-family: inherit; }
+
+  .tag-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tag { padding: 6px 12px; border: 0.5px solid var(--gray-border); border-radius: 20px; font-size: 13px; color: var(--gray-text); cursor: pointer; background: var(--white); transition: all .15s; user-select: none; -webkit-user-select: none; }
+  .tag.sel { background: var(--blue-light); border-color: #93C5FD; color: var(--blue-text); font-weight: 500; }
+  .tag.sel-red { background: var(--red-light); border-color: #FCA5A5; color: var(--red-text); font-weight: 500; }
+  .tag.sel-amber { background: var(--amber-light); border-color: #FCD34D; color: var(--amber-text); font-weight: 500; }
+  .tag.sel-green { background: var(--green-light); border-color: #86EFAC; color: var(--green-text); font-weight: 500; }
+
+  .photo-empty { text-align: center; padding: 24px 16px; color: var(--gray-text); font-size: 13px; border: 1px dashed var(--gray-border); border-radius: var(--radius-sm); background: var(--gray-bg); }
+  .photo-empty i { font-size: 32px; display: block; margin-bottom: 8px; color: #D1D5DB; }
+  .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .photo-thumb { aspect-ratio: 1; border-radius: var(--radius-sm); overflow: hidden; position: relative; background: var(--gray-bg); border: 0.5px solid var(--gray-border); }
+  .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-thumb .del { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.55); color: white; font-size: 13px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; font-weight: 600; line-height: 1; }
+  .photo-thumb .num { position: absolute; bottom: 3px; left: 4px; font-size: 10px; font-weight: 600; color: white; background: rgba(0,0,0,0.5); padding: 1px 5px; border-radius: 3px; }
+  .add-photo-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px; border: 1px dashed var(--gray-border); border-radius: var(--radius-sm); background: var(--gray-bg); cursor: pointer; color: var(--gray-text); font-size: 13px; width: 100%; font-family: inherit; transition: background .15s; }
+  .add-photo-btn:hover { background: #F3F4F6; }
+  .add-photo-btn i { font-size: 20px; color: var(--green); }
+  .photo-hint { font-size: 11px; color: var(--gray-text); text-align: center; margin-top: 6px; }
+  .photo-count { font-size: 12px; font-weight: 600; color: var(--green-text); background: var(--green-light); padding: 3px 10px; border-radius: 12px; display: inline-flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+
+  .counter { font-size: 11px; color: var(--gray-text); text-align: right; margin-top: 4px; }
+
+  .preview-line { display: flex; gap: 8px; font-size: 13px; padding: 6px 0; border-bottom: 0.5px solid var(--gray-border); align-items: flex-start; }
+  .preview-line:last-child { border-bottom: none; padding-bottom: 0; }
+  .preview-line strong { color: var(--gray-text); font-weight: 500; min-width: 90px; flex-shrink: 0; font-size: 12px; }
+  .preview-line span { color: var(--text); }
+
+  .msg-box { width: 100%; padding: 10px 12px; border: 0.5px solid var(--gray-border); border-radius: var(--radius-sm); background: var(--gray-bg); color: var(--text); font-size: 12px; font-family: 'Courier New', monospace; line-height: 1.55; resize: none; }
+
+  .btn-main { width: 100%; padding: 14px; background: var(--green); border: none; border-radius: var(--radius); color: white; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; -webkit-appearance: none; }
+  .btn-main:active { opacity: .88; }
+  .btn-sub { width: 100%; padding: 12px; background: var(--white); border: 0.5px solid var(--gray-border); border-radius: var(--radius); color: var(--gray-text); font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; font-family: inherit; -webkit-appearance: none; }
+  .btn-sub:active { background: var(--gray-bg); }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1F2937; color: white; padding: 10px 18px; border-radius: 20px; font-size: 13px; font-weight: 500; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 999; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+  .spacer { height: 24px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-icon"><i class="ti ti-map-pin"></i></div>
+  <div>
+    <h1>Saisie Terrain</h1>
+    <p>Plaine Commune · Service Propreté</p>
+  </div>
+</div>
+<div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:33%"></div></div>
+
+<!-- ÉCRAN 1 -->
+<div class="screen active" id="s1">
+  <div class="step-indicator">
+    <div class="step-dot active" id="d1"></div>
+    <div class="step-dot" id="d2"></div>
+    <div class="step-dot" id="d3"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-map-pin"></i> Localisation</div>
+    <div class="gps-row">
+      <div class="gps-badge" id="gpsBadge"><i class="ti ti-map-pin"></i><span id="gpsText">Position non capturée</span></div>
+      <button class="gps-btn" onclick="getGPS()"><i class="ti ti-crosshair"></i> Localiser</button>
+    </div>
+    <input class="field" id="adresse" placeholder="Adresse complète (rue, numéro...)">
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-building"></i> Visite</div>
+    <div class="row2" style="margin-bottom:8px">
+      <select class="field" id="ville">
+        <option value="">Ville</option>
+        <option>Aubervilliers</option>
+        <option>Stains</option>
+        <option>La Courneuve</option>
+        <option>Saint-Denis</option>
+        <option>Saint-Ouen</option>
+        <option>Épinay-sur-Seine</option>
+        <option>Pierrefitte-sur-Seine</option>
+        <option>Villetaneuse</option>
+        <option>L'Île-Saint-Denis</option>
+      </select>
+      <input class="field" id="secteur" placeholder="Secteur">
+    </div>
+    <input class="field" id="participants" placeholder="Participants (noms)">
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-tag"></i> Catégorie</div>
+    <div class="tag-wrap" id="catTags">
+      <span class="tag" onclick="selTag(this,'cat')">Affichage sauvage</span>
+      <span class="tag" onclick="selTag(this,'cat')">Dépôt sauvage</span>
+      <span class="tag" onclick="selTag(this,'cat')">Mobilier urbain</span>
+      <span class="tag" onclick="selTag(this,'cat')">Propreté / sols</span>
+      <span class="tag" onclick="selTag(this,'cat')">Désherbage</span>
+      <span class="tag" onclick="selTag(this,'cat')">Signalement transversal</span>
+      <span class="tag" onclick="selTag(this,'cat')">Collecte / bacs</span>
+      <span class="tag" onclick="selTag(this,'cat')">Autre</span>
+    </div>
+  </div>
+
+  <button class="btn-main" onclick="goStep(2)"><i class="ti ti-arrow-right"></i> Étape suivante</button>
+  <div class="spacer"></div>
+</div>
+
+<!-- ÉCRAN 2 -->
+<div class="screen" id="s2">
+  <div class="step-indicator">
+    <div class="step-dot" id="d1b"></div>
+    <div class="step-dot active" id="d2b"></div>
+    <div class="step-dot" id="d3b"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-camera"></i> Photos
+      <span id="photoCount" class="photo-count" style="display:none"><i class="ti ti-photo"></i><span id="photoCountNum">0</span> photo(s)</span>
+    </div>
+    <div id="photoEmpty" class="photo-empty">
+      <i class="ti ti-photo"></i>
+      Aucune photo ajoutée
+    </div>
+    <div class="photo-grid" id="photoGrid" style="display:none"></div>
+    <label class="add-photo-btn" for="photoInput">
+      <i class="ti ti-camera-plus"></i>
+      <span id="addBtnTxt">Prendre ou choisir des photos</span>
+    </label>
+    <input type="file" id="photoInput" accept="image/*" multiple capture="environment" style="display:none" onchange="handlePhotos(this)">
+    <p class="photo-hint">Appuyez plusieurs fois pour ajouter des photos en plusieurs fois</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-message"></i> Commentaire</div>
+    <textarea class="field" id="commentaire" rows="5" placeholder="Décrivez le problème constaté et l'action à mener..." oninput="updateCounter()"></textarea>
+    <div class="counter" id="counter">0 caractères</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-user"></i> Responsable & priorité</div>
+    <input class="field" id="responsable" placeholder="Nom du responsable désigné" style="margin-bottom:10px">
+    <div class="tag-wrap">
+      <span class="tag sel-red" id="prio-urgente" onclick="selPrio('urgente')">Urgente</span>
+      <span class="tag" id="prio-haute" onclick="selPrio('haute')">Haute</span>
+      <span class="tag" id="prio-moyenne" onclick="selPrio('moyenne')">Moyenne</span>
+      <span class="tag" id="prio-faible" onclick="selPrio('faible')">Faible</span>
+    </div>
+  </div>
+
+  <div class="row2" style="gap:8px">
+    <button class="btn-sub" style="margin-top:0" onclick="goStep(1)"><i class="ti ti-arrow-left"></i> Retour</button>
+    <button class="btn-main" style="margin-top:0" onclick="goStep(3)"><i class="ti ti-arrow-right"></i> Aperçu</button>
+  </div>
+  <div class="spacer"></div>
+</div>
+
+<!-- ÉCRAN 3 -->
+<div class="screen" id="s3">
+  <div class="step-indicator">
+    <div class="step-dot" id="d1c"></div>
+    <div class="step-dot" id="d2c"></div>
+    <div class="step-dot active" id="d3c"></div>
+  </div>
+
+  <div class="card" id="previewCard"></div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-clipboard"></i> Message pour Claude</div>
+    <textarea class="msg-box" id="copyArea" rows="12" readonly></textarea>
+  </div>
+
+  <button class="btn-main" onclick="copyMsg()"><i class="ti ti-copy"></i> Copier le message</button>
+  <button class="btn-sub" onclick="openClaude()"><i class="ti ti-external-link"></i> Ouvrir Claude.ai</button>
+  <button class="btn-sub" onclick="goStep(2)"><i class="ti ti-arrow-left"></i> Modifier</button>
+  <button class="btn-sub" onclick="newEntry()"><i class="ti ti-plus"></i> Nouvelle action</button>
+  <div class="spacer"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var state = { gps: null, cat: null, prio: 'haute', photos: [], uid: 0 };
+
+function getGPS() {
+  var b = document.getElementById('gpsBadge');
+  var t = document.getElementById('gpsText');
+  t.textContent = 'Localisation...';
+  if (!navigator.geolocation) { t.textContent = 'Non disponible'; return; }
+  navigator.geolocation.getCurrentPosition(function(p) {
+    state.gps = p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5);
+    b.classList.add('ok');
+    t.textContent = state.gps;
+  }, function() { t.textContent = 'Erreur – saisissez l\'adresse manuellement'; });
+}
+
+function selTag(el, group) {
+  document.querySelectorAll('#catTags .tag').forEach(function(t) { t.classList.remove('sel'); });
+  el.classList.add('sel');
+  state.cat = el.textContent;
+}
+
+function selPrio(p) {
+  state.prio = p;
+  ['urgente','haute','moyenne','faible'].forEach(function(k) {
+    document.getElementById('prio-'+k).className = 'tag';
+  });
+  var el = document.getElementById('prio-'+p);
+  if (p==='urgente') el.classList.add('sel-red');
+  else if (p==='haute') el.classList.add('sel');
+  else if (p==='moyenne') el.classList.add('sel-amber');
+  else el.classList.add('sel-green');
+}
+
+function handlePhotos(input) {
+  var grid = document.getElementById('photoGrid');
+  Array.from(input.files).forEach(function(file) {
+    state.uid++;
+    var id = state.uid;
+    state.photos.push({ id: id, name: file.name });
+    var thumb = document.createElement('div');
+    thumb.className = 'photo-thumb';
+    thumb.id = 'thumb-'+id;
+    var img = document.createElement('img');
+    img.alt = 'Photo';
+    var reader = new FileReader();
+    reader.onload = function(e) { img.src = e.target.result; };
+    reader.readAsDataURL(file);
+    thumb.appendChild(img);
+    var n = document.createElement('span');
+    n.className = 'num';
+    n.id = 'num-'+id;
+    n.textContent = state.photos.length;
+    thumb.appendChild(n);
+    var del = document.createElement('button');
+    del.className = 'del';
+    del.innerHTML = '&times;';
+    del.onclick = function() {
+      state.photos = state.photos.filter(function(p){return p.id!==id;});
+      thumb.remove();
+      renumber();
+      updatePhotoUI();
+    };
+    thumb.appendChild(del);
+    grid.appendChild(thumb);
+    document.getElementById('photoEmpty').style.display = 'none';
+    grid.style.display = 'grid';
+    updatePhotoUI();
+  });
+  input.value = '';
+}
+
+function renumber() {
+  state.photos.forEach(function(p,i) {
+    var n = document.getElementById('num-'+p.id);
+    if (n) n.textContent = i+1;
+  });
+}
+
+function updatePhotoUI() {
+  var n = state.photos.length;
+  var cnt = document.getElementById('photoCount');
+  document.getElementById('photoCountNum').textContent = n;
+  cnt.style.display = n > 0 ? 'inline-flex' : 'none';
+  document.getElementById('addBtnTxt').textContent = n===0 ? 'Prendre ou choisir des photos' : 'Ajouter d\'autres photos';
+  if (n===0) {
+    document.getElementById('photoEmpty').style.display = '';
+    document.getElementById('photoGrid').style.display = 'none';
+  }
+}
+
+function updateCounter() {
+  var v = document.getElementById('commentaire').value.length;
+  document.getElementById('counter').textContent = v + ' caractère' + (v>1?'s':'');
+}
+
+function goStep(n) {
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  document.getElementById('s'+n).classList.add('active');
+  document.getElementById('progressFill').style.width = (n*33.3)+'%';
+  window.scrollTo(0,0);
+  if (n===3) buildPreview();
+}
+
+function buildPreview() {
+  var now = new Date();
+  var date = now.toLocaleDateString('fr-FR');
+  var time = now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  var adresse = document.getElementById('adresse').value||'—';
+  var ville = document.getElementById('ville').value||'—';
+  var secteur = document.getElementById('secteur').value||'—';
+  var participants = document.getElementById('participants').value||'—';
+  var commentaire = document.getElementById('commentaire').value||'—';
+  var responsable = document.getElementById('responsable').value||'—';
+  var cat = state.cat||'—';
+  var prio = {urgente:'URGENTE',haute:'HAUTE',moyenne:'MOYENNE',faible:'FAIBLE'}[state.prio];
+  var n = state.photos.length;
+  var gps = state.gps||'Non capturée';
+
+  function row(l,v){return '<div class="preview-line"><strong>'+l+'</strong><span>'+v+'</span></div>';}
+  document.getElementById('previewCard').innerHTML =
+    row('Date',date+' à '+time)+row('Adresse',adresse)+row('GPS',gps)+
+    row('Ville',ville)+row('Secteur',secteur)+row('Participants',participants)+
+    row('Catégorie',cat)+row('Priorité',prio)+row('Responsable',responsable)+
+    row('Photos',n+' photo'+(n>1?'s':'')+' jointe'+(n>1?'s':''));
+
+  document.getElementById('copyArea').value =
+    '--- ACTION TERRAIN ---\n'+
+    'Date : '+date+' à '+time+'\n'+
+    'Adresse : '+adresse+'\n'+
+    'GPS : '+gps+'\n'+
+    'Ville : '+ville+'\n'+
+    'Secteur : '+secteur+'\n'+
+    'Participants : '+participants+'\n'+
+    'Catégorie : '+cat+'\n'+
+    'Priorité : '+prio+'\n'+
+    'Responsable : '+responsable+'\n'+
+    'Nb photos : '+n+'\n'+
+    'Commentaire : '+commentaire+'\n'+
+    '----------------------\n'+
+    '→ Ajouter cette action au compte rendu et mettre à jour le tableau de bord.';
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show');},2200);
+}
+
+function copyMsg() {
+  var text = document.getElementById('copyArea').value;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(function(){ showToast('Message copié !'); });
+  } else {
+    var ta = document.getElementById('copyArea');
+    ta.select(); document.execCommand('copy');
+    showToast('Message copié !');
+  }
+}
+
+function openClaude() {
+  window.open('https://claude.ai','_blank');
+}
+
+function newEntry() {
+  state = {gps:null,cat:null,prio:'haute',photos:[],uid:0};
+  ['adresse','secteur','commentaire','responsable','participants'].forEach(function(id){
+    document.getElementById(id).value='';
+  });
+  document.getElementById('ville').value='';
+  document.getElementById('photoGrid').innerHTML='';
+  document.getElementById('photoGrid').style.display='none';
+  document.getElementById('photoEmpty').style.display='';
+  document.getElementById('counter').textContent='0 caractère';
+  document.getElementById('gpsBadge').classList.remove('ok');
+  document.getElementById('gpsText').textContent='Position non capturée';
+  document.querySelectorAll('#catTags .tag').forEach(function(t){t.classList.remove('sel');});
+  updatePhotoUI();
+  selPrio('haute');
+  goStep(1);
+}
+
+selPrio('haute');
+</script>
+</body>
+</html>
